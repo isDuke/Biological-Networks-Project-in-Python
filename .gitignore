@@ -1,2 +1,3 @@
 data/*
 !data/toy_example.txt
+.DS_Store

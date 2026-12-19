@@ -12,11 +12,13 @@
 """
 Unit tests (pytest) for chapter 1: reading a protein-protein interaction file.
 
-Run from the folder that contains the test files with:
-    pytest -v test_read_graph.py
+Run from the root of the project with:
+    pytest -v tests/tests_read_graph.py
 
-Test files used (in the same folder as this file):
-    toy_example.txt   valid graph, 6 interactions (A-B A-C B-C B-D D-E D-F)
+Test files used:
+    data/toy_example.txt  valid graph, 6 interactions (A-B A-C B-C B-D D-E D-F)
+    The invalid files below are written by each test in a temporary folder
+    given by pytest (tmp_path):
     empty.txt         empty file
     no_header.txt     first line (number of interactions) is missing
     bad_header.txt    first line is not a number
@@ -26,6 +28,8 @@ Test files used (in the same folder as this file):
 All of the test functions are in a Python class for each questions. 
 """
 
+import os
+
 import pytest
 
 from read_graph import (read_interaction_file_dict,
@@ -34,7 +38,36 @@ from read_graph import (read_interaction_file_dict,
                         read_interaction_file,
                         is_interaction_file)
 
-TOY_STR = "toy_example.txt"
+TOY_STR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       "..", "data", "toy_example.txt")
+
+# content of the invalid files of 1.2.7
+TOY_LINES_STR = "A\tB\nA\tC\nB\tC\nB\tD\nD\tE\nD\tF\n"
+BAD_FILE_DICT = {
+    "empty.txt": "",
+    "no_header.txt": TOY_LINES_STR,
+    "bad_header.txt": "six\n" + TOY_LINES_STR,
+    "wrong_count.txt": "5\n" + TOY_LINES_STR,
+    "wrong_columns.txt": "6\n" + TOY_LINES_STR.replace("A\tC", "A\tC\tE"),
+}
+
+
+def write_bad_file(tmp_path, name_str: str) -> str:
+    """
+    Write one of the invalid files of BAD_FILE_DICT in the temporary
+    folder of the test.
+
+    Arguments:
+    tmp_path (pathlib.Path) : temporary folder created by pytest
+    name_str (str) : key of BAD_FILE_DICT (name of the file)
+
+    Output:
+    The path (str) of the file written.
+    """
+    path_str = str(tmp_path / name_str)
+    with open(path_str, "w", encoding="utf-8") as file_obj:
+        file_obj.write(BAD_FILE_DICT[name_str])
+    return path_str
 
 # Expected values for toy_example.txt
 # each couple is written in alphabetical order, so A-B and B-A are the same
@@ -393,67 +426,67 @@ class TestIsInteractionFile:
         """
         assert is_interaction_file(TOY_STR)
 
-    def test_empty(self):
+    def test_empty(self, tmp_path):
         """
         Check that an empty file is rejected.
 
         Argument:
-        None
+        tmp_path (pathlib.Path) : temporary folder created by pytest
 
         Output:
         None, the assert fails if empty.txt is accepted.
         """
-        assert not is_interaction_file("empty.txt")
+        assert not is_interaction_file(write_bad_file(tmp_path, "empty.txt"))
 
-    def test_no_header(self):
+    def test_no_header(self, tmp_path):
         """
         Check that a file without the number of interactions on its first
         line is rejected.
 
         Argument:
-        None
+        tmp_path (pathlib.Path) : temporary folder created by pytest
 
         Output:
         None, the assert fails if no_header.txt is accepted.
         """
-        assert not is_interaction_file("no_header.txt")
+        assert not is_interaction_file(write_bad_file(tmp_path, "no_header.txt"))
 
-    def test_bad_header(self):
+    def test_bad_header(self, tmp_path):
         """
         Check that a file whose first line is not a number is rejected.
 
         Argument:
-        None
+        tmp_path (pathlib.Path) : temporary folder created by pytest
 
         Output:
         None, the assert fails if bad_header.txt is accepted.
         """
-        assert not is_interaction_file("bad_header.txt")
+        assert not is_interaction_file(write_bad_file(tmp_path, "bad_header.txt"))
 
-    def test_wrong_count(self):
+    def test_wrong_count(self, tmp_path):
         """
         Check that a file whose first line does not match the real number
         of interactions is rejected.
 
         Argument:
-        None
+        tmp_path (pathlib.Path) : temporary folder created by pytest
 
         Output:
         None, the assert fails if wrong_count.txt is accepted.
         """
-        assert not is_interaction_file("wrong_count.txt")
+        assert not is_interaction_file(write_bad_file(tmp_path, "wrong_count.txt"))
 
-    def test_wrong_columns(self):
+    def test_wrong_columns(self, tmp_path):
         """
         Check that a file with a line of 3 columns is rejected.
 
         Argument:
-        None
+        tmp_path (pathlib.Path) : temporary folder created by pytest
 
         Output:
         None, the assert fails if wrong_columns.txt is accepted.
         """
-        assert not is_interaction_file("wrong_columns.txt")
+        assert not is_interaction_file(write_bad_file(tmp_path, "wrong_columns.txt"))
 
 #----------------------------------------------------------------------------#
 # Main

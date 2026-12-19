@@ -12,8 +12,8 @@
 """
 Unit tests (pytest) for chapter 2: exploration of the graph and degrees.
 
-Run from the folder that contains read_graph.py with:
-    pytest -v test_graph_exploration_pytest.py
+Run from the root of the project with:
+    pytest -v tests/tests_explore_graph.py
 
 No file of data/ is needed: each test writes its own graph in a temporary
 folder given by pytest (tmp_path).
@@ -27,15 +27,7 @@ Graphs used:
 
 import pytest
 
-from read_graph import (is_interaction_file,
-                        count_vertices,
-                        count_edges,
-                        clean_interactome,
-                        get_degree,
-                        get_max_degree,
-                        get_ave_degree,
-                        count_degree,
-                        histogram_degree)
+from interactome import Interactome
 
 # Toy graph: A is linked to B and F as in the example of the TP.
 # A is only in the 1st column and E only in the 2nd one.
@@ -168,7 +160,7 @@ def clean_file_str(tmp_path, dirty_file_str) -> str:
     The path (str) of the cleaned file.
     """
     path_str = str(tmp_path / "clean.txt")
-    clean_interactome(dirty_file_str, path_str)
+    Interactome.clean_interactome(dirty_file_str, path_str)
     return path_str
 
 #----------------------------------------------------------------------------#
@@ -189,7 +181,7 @@ class TestGlobalExploration:
         Output:
         None, the assert fails if a protein is forgotten or counted twice.
         """
-        assert count_vertices(toy_file_str) == 6
+        assert Interactome(toy_file_str).count_vertices() == 6
 
     def test_count_edges(self, toy_file_str):
         """
@@ -201,7 +193,7 @@ class TestGlobalExploration:
         Output:
         None, the assert fails if the number of edges is not 7.
         """
-        assert count_edges(toy_file_str) == 7
+        assert Interactome(toy_file_str).count_edges() == 7
 
     def test_smallest_graph(self, tmp_path):
         """
@@ -216,8 +208,8 @@ class TestGlobalExploration:
         """
         small_str = str(tmp_path / "small.txt")
         write_test_file(small_str, [("A", "B")])
-        assert count_vertices(small_str) == 2
-        assert count_edges(small_str) == 1
+        assert Interactome(small_str).count_vertices() == 2
+        assert Interactome(small_str).count_edges() == 1
 
 ## clean_interactome (2.1.3)
 
@@ -235,7 +227,7 @@ class TestCleanInteractome:
         Output:
         None, the assert fails if the format is not respected.
         """
-        assert is_interaction_file(clean_file_str)
+        assert Interactome.is_interaction_file(clean_file_str)
 
     def test_no_homodimer(self, clean_file_str):
         """
@@ -304,8 +296,8 @@ class TestCleanInteractome:
         Output:
         None, the assert fails if one of the two counts is wrong.
         """
-        assert count_vertices(clean_file_str) == 4
-        assert count_edges(clean_file_str) == 4
+        assert Interactome(clean_file_str).count_vertices() == 4
+        assert Interactome(clean_file_str).count_edges() == 4
 
 #----------------------------------------------------------------------------#
 # 2.2 - Work on the degree of the vertices
@@ -329,7 +321,7 @@ class TestDegree:
         Output:
         None, the assert fails if the degree is not the expected one.
         """
-        assert get_degree(toy_file_str, prot_str) == degree_int
+        assert Interactome(toy_file_str).get_degree(prot_str) == degree_int
 
     def test_get_max_degree(self, toy_file_str):
         """
@@ -342,7 +334,7 @@ class TestDegree:
         Output:
         None, the assert fails if the protein or the degree is wrong.
         """
-        prot_str, degree_int = get_max_degree(toy_file_str)
+        prot_str, degree_int = Interactome(toy_file_str).get_max_degree()
         assert prot_str == "B"
         assert degree_int == 4
 
@@ -357,7 +349,7 @@ class TestDegree:
         Output:
         None, the assert fails if the average is wrong.
         """
-        ave_float = get_ave_degree(toy_file_str)
+        ave_float = Interactome(toy_file_str).get_ave_degree()
         assert ave_float == pytest.approx(14 / 6, abs=0.01)
 
     @pytest.mark.parametrize("degree_int, count_int", TOY_HISTO_DICT.items())
@@ -374,7 +366,7 @@ class TestDegree:
         Output:
         None, the assert fails if the number of proteins is wrong.
         """
-        assert count_degree(toy_file_str, degree_int) == count_int
+        assert Interactome(toy_file_str).count_degree(degree_int) == count_int
 
     def test_count_degree_absent(self, toy_file_str):
         """
@@ -386,7 +378,7 @@ class TestDegree:
         Output:
         None, the assert fails if the result is not 0.
         """
-        assert count_degree(toy_file_str, 10) == 0
+        assert Interactome(toy_file_str).count_degree(10) == 0
 
 ## histogram_degree (2.2.5)
 
@@ -406,7 +398,7 @@ class TestHistogramDegree:
         Output:
         None, the assert fails if a line of the histogram is wrong.
         """
-        histogram_degree(toy_file_str, 1, 4)
+        Interactome(toy_file_str).histogram_degree(1, 4)
         output_str = capsys.readouterr().out
         assert parse_histogram(output_str) == TOY_HISTO_DICT
 
@@ -422,7 +414,7 @@ class TestHistogramDegree:
         Output:
         None, the assert fails if a degree out of the range is printed.
         """
-        histogram_degree(toy_file_str, 2, 3)
+        Interactome(toy_file_str).histogram_degree(2, 3)
         output_str = capsys.readouterr().out
         assert parse_histogram(output_str) == {2: 3, 3: 1}
 

@@ -9,6 +9,9 @@
 ## CHAPTER N°3 : SPECIFICATION CHANGES, OBJECT-ORIENTED PYTHON
 
 #----------------------------------------------------------------------------#
+import random
+from collections import deque
+
 import numpy as np
 #----------------------------------------------------------------------------#
 
@@ -160,91 +163,90 @@ class Interactome:
     ## Chapter 1 : reading the file
 
     @staticmethod
-    def read_interaction_file_dict(file : str) -> dict :
+    def read_interaction_file_dict(file_str: str) -> dict:
         """
         A function that reads a protein-protein interaction graph from a tabular
         file and stores it in a dictionary.
 
         Argument:
-        file (str) : a tabulate file
+        file_str (str) : a tabulated file
 
         Output:
         A dictionary where the key is one protein and the value is another protein.
         """
 
-        with open(file, "r", encoding='utf-8') as fh :
-            interactions_count_int = int(next(fh)) # Skip the first line, which corresponds to the number of interactions
+        with open(file_str, "r", encoding="utf-8") as file_obj:
+            count_int = int(next(file_obj)) # Skip the first line, which corresponds to the number of interactions
             interactions_dict = {}
 
-            for line in fh:
-                key, value = line.split()
-                interactions_dict.setdefault(value, []).append(key)
-                interactions_dict.setdefault(key, []).append(value)
+            for line_str in file_obj:
+                prot_a_str, prot_b_str = line_str.split()
+                interactions_dict.setdefault(prot_b_str, []).append(prot_a_str)
+                interactions_dict.setdefault(prot_a_str, []).append(prot_b_str)
 
-        print(f"Number of interactions: {interactions_count_int} \nDictionary obtained: {interactions_dict}")
+        print(f"Number of interactions: {count_int} \nDictionary obtained: {interactions_dict}")
         return interactions_dict
 
     @staticmethod
-    def read_interaction_file_list(file : str) -> list :
+    def read_interaction_file_list(file_str: str) -> list:
         """
         Function that reads a protein-protein interaction graph from a tabular file
         and stores it in a list.
 
         Argument:
-        file (str): the tabular file
+        file_str (str): the tabular file
 
         Output:
         A list of tuples (protein_a, protein_b), one per interaction, in the order of the
         file.
         """
 
-        with open(file, "r", encoding="utf-8") as fh :
-            interactions_count = int(fh.readline())
-            interactions_list = [tuple(line.split()) for line in fh if line.strip()]
+        with open(file_str, "r", encoding="utf-8") as file_obj:
+            count_int = int(file_obj.readline())
+            interactions_list = [tuple(line_str.split()) for line_str in file_obj if line_str.strip()]
 
-        print(f"Number of interactions: {interactions_count} \nList of tupples obtained: {interactions_count}")
+        print(f"Number of interactions: {count_int} \nList of tuples obtained: {interactions_list}")
         return interactions_list
 
     @staticmethod
-    def read_interaction_file_mat(file_name):
+    def read_interaction_file_mat(file_str):
         """
         Reads a tab-separated file containing a protein interaction graph and represents it as an adjacency matrix.
 
         The file must contain:
         - the number of interactions on the first line;
-        - a header line on the second line;
         - one interaction per line in the following format:
         protein_1 protein_2.
 
         Argument:
-        file_name : str
+        file_str : str
             Path to the tab-separated file containing the interactions.
 
         Output:
             A tuple containing:
-            - matrix : numpy.ndarray
+            - mat_arr : numpy.ndarray
                 The adjacency matrix of the graph.
-            - vertices : list
+            - prot_list : list
                 The sorted list of proteins present in the graph.
         """
-        with open(file_name) as file:
-            interactions_count_int = int (next(file))
-            lines = [line.split() for line in file if line.strip()]
+        with open(file_str) as file_obj:
+            count_int = int(next(file_obj))
+            split_list = [line_str.split() for line_str in file_obj if line_str.strip()]
 
 
-        edges = [line[:2] for line in lines[1:]]
+        edge_list = [word_list[:2] for word_list in split_list]
 
-        vertices = sorted({vertex for edge in edges for vertex in edge})
-        indices = {vertex: i for i, vertex in enumerate(vertices)}
+        prot_list = sorted({prot_str for pair_list in edge_list for prot_str in pair_list})
+        index_dict = {prot_str: i_int for i_int, prot_str in enumerate(prot_list)}
 
-        matrix = np.zeros((len(vertices), len(vertices)), dtype=int)
+        mat_arr = np.zeros((len(prot_list), len(prot_list)), dtype=int)
 
-        for vertex_1, vertex_2 in edges:
-            i, j = indices[vertex_1], indices[vertex_2]
-            matrix[i, j] = matrix[j, i] = 1
+        for prot_a_str, prot_b_str in edge_list:
+            i_int, j_int = index_dict[prot_a_str], index_dict[prot_b_str]
+            mat_arr[i_int, j_int] = mat_arr[j_int, i_int] = 1
 
-        print(f"Number of interactions: {interactions_count_int}\n Resulting matrix:\n{matrix}")
-        return matrix, vertices
+        print(f"Number of interactions: {count_int}\n Resulting matrix:\n{mat_arr}")
+        return mat_arr, prot_list
 
     @staticmethod
     def is_interaction_file(file_str):
@@ -263,7 +265,7 @@ class Interactome:
         A boolean (True/False).
         """
         with open(file_str, "r") as file_obj:
-            line_list = [line.strip() for line in file_obj if line.strip()]
+            line_list = [line_str.strip() for line_str in file_obj if line_str.strip()]
 
         if not line_list:
             return False  # empty file
@@ -279,6 +281,24 @@ class Interactome:
                 return False  # wrong number of columns
 
         return True
+
+    @staticmethod
+    def read_interaction_file(file_str: str) -> tuple:
+        """
+        Read an interaction file with the 3 reading methods (1.2.4).
+
+        Argument:
+        file_str (str) : path to the interaction file
+
+        Output:
+        A tuple (d_int, l_int, m_int, l_som): the adjacency dictionary, the
+        list of interactions, the adjacency matrix and the ordered list of
+        proteins (rows of the matrix).
+        """
+        d_int = Interactome.read_interaction_file_dict(file_str)
+        l_int = Interactome.read_interaction_file_list(file_str)
+        m_int, l_som = Interactome.read_interaction_file_mat(file_str)
+        return d_int, l_int, m_int, l_som
 
     #------------------------------------------------------------------------#
     ## Chapter 2 : exploring the graph
@@ -307,7 +327,47 @@ class Interactome:
         """
         return len(self.int_list)
 
-    # TODO: clean_interactome (2.1.3)
+    @staticmethod
+    def write_interaction_file(edge_list: list, file_str: str) -> None:
+        """
+        Write a list of interactions in the format of the project: the
+        number of interactions on the first line, then one per line.
+
+        Arguments:
+        edge_list (list) : list of tuples (protein_a, protein_b)
+        file_str (str) : path of the file to create
+
+        Output:
+        None (the file is written on the disk).
+        """
+        with open(file_str, "w", encoding="utf-8") as file_obj:
+            file_obj.write(f"{len(edge_list)}\n")
+            for prot_a_str, prot_b_str in edge_list:
+                file_obj.write(f"{prot_a_str}\t{prot_b_str}\n")
+
+    @staticmethod
+    def clean_interactome(in_file_str: str, out_file_str: str) -> None:
+        """
+        Remove the redundant interactions (A-B written twice, or A-B and
+        B-A) and the homodimers (A-A) of a file, and write the result in
+        a new file (2.1.3). The first occurrence of each interaction is kept.
+
+        Arguments:
+        in_file_str (str) : path of the file to clean
+        out_file_str (str) : path of the cleaned file
+
+        Output:
+        None (the cleaned file is written on the disk).
+        """
+        seen_set = set()
+        clean_list = []
+        for prot_a_str, prot_b_str in \
+                Interactome.read_interaction_file_list(in_file_str):
+            key_tup = tuple(sorted((prot_a_str, prot_b_str)))
+            if prot_a_str != prot_b_str and key_tup not in seen_set:
+                seen_set.add(key_tup)
+                clean_list.append((prot_a_str, prot_b_str))
+        Interactome.write_interaction_file(clean_list, out_file_str)
 
     def get_degree(self, prot_str):
         """Return the degree of a protein (its number of neighbours).
@@ -337,14 +397,26 @@ class Interactome:
         max_prot_str = ""
         max_deg_int = 0
 
-        for prot_str, neigh_lst in int_dict.items():
-            if len(neigh_lst) > max_deg_int:
+        for prot_str, neigh_list in int_dict.items():
+            if len(neigh_list) > max_deg_int:
                 max_prot_str = prot_str
-                max_deg_int = len(neigh_lst)
+                max_deg_int = len(neigh_list)
 
         return max_prot_str, max_deg_int
 
-    # TODO: get_ave_degree (2.2.3)
+    def get_ave_degree(self) -> float:
+        """
+        Compute the average degree of the proteins of the interactome (2.2.3).
+
+        Output:
+        The average degree (float), 0.0 if the graph is empty.
+        """
+        vertex_int = self.count_vertices()
+        if vertex_int == 0:
+            return 0.0
+        deg_sum_int = sum(len(neigh_list)
+                          for neigh_list in self.int_dict.values())
+        return deg_sum_int / vertex_int
 
     def count_degree(self, deg_int):
         """
@@ -386,8 +458,8 @@ class Interactome:
         for deg_int in range(dmin_int, dmax_int + 1):
             histo_dict[deg_int] = 0
 
-        for neighbors_set in graph_dict.values():
-            deg_int = len(neighbors_set)
+        for neigh_list in graph_dict.values():
+            deg_int = len(neigh_list)
             if dmin_int <= deg_int <= dmax_int:
                 histo_dict[deg_int] += 1
 
@@ -445,3 +517,235 @@ class Interactome:
         pair_int = degree_int * (degree_int - 1) // 2
 
         return link_int / pair_int
+
+    #------------------------------------------------------------------------#
+    ## Chapter 4 : random graphs
+
+    def _set_graph(self, prot_list: list, edge_list: list) -> None:
+        """
+        Replace the graph stored in the object by a new one. The 4
+        attributes are rebuilt, through their setters, from a list of
+        proteins and a list of interactions.
+
+        Arguments:
+        prot_list (list) : proteins of the graph, isolated ones included
+        edge_list (list) : list of tuples (protein_a, protein_b)
+
+        Output:
+        None, the attributes int_list, int_dict, proteins and int_mat
+        are replaced. The proteins are sorted, as in the constructor.
+        """
+        sort_list = sorted(prot_list)
+        int_dict = {prot_str: [] for prot_str in sort_list}
+        index_dict = {prot_str: i_int
+                      for i_int, prot_str in enumerate(sort_list)}
+        int_mat = np.zeros((len(sort_list), len(sort_list)), dtype=int)
+        for prot_a_str, prot_b_str in edge_list:
+            int_dict[prot_a_str].append(prot_b_str)
+            int_dict[prot_b_str].append(prot_a_str)
+            i_int, j_int = index_dict[prot_a_str], index_dict[prot_b_str]
+            int_mat[i_int, j_int] = int_mat[j_int, i_int] = 1
+
+        self.int_list = list(edge_list)
+        self.int_dict = int_dict
+        self.proteins = sort_list
+        self.int_mat = int_mat
+
+    #------------------------------------------------------------------------#
+    ## Erdos-Renyi random graphs (4.1.1)
+
+    def graph_er(self, p_float: float, n_int: int = 0) -> None:
+        """
+        Replace the graph by an Erdos-Renyi random graph G(n, p): each of
+        the n(n-1)/2 pairs of distinct proteins interacts with probability p.
+
+        Arguments:
+        p_float (float) : probability of each interaction, 0 <= p <= 1
+        n_int (int) : number of proteins; if n > 0, n new proteins
+                      ("P0", "P1"...) are used, otherwise the proteins of
+                      the current graph are kept
+
+        Output:
+        None, the 4 attributes are replaced.
+        """
+        if n_int > 0:
+            prot_list = [f"P{i_int}" for i_int in range(n_int)]
+        else:
+            prot_list = self.proteins
+        edge_list = []
+        for i_int, prot_a_str in enumerate(prot_list):
+            # j starts after i: each pair once, and no homodimer
+            for prot_b_str in prot_list[i_int + 1:]:
+                if random.random() < p_float:
+                    edge_list.append((prot_a_str, prot_b_str))
+        self._set_graph(prot_list, edge_list)
+
+    #------------------------------------------------------------------------#
+    ## Barabasi-Albert random graphs (4.2.1)
+
+    @staticmethod
+    def _draw_neighbours(pool_list: list, m_int: int) -> set:
+        """
+        Draw m distinct vertices in the pool. Each vertex appears once per
+        incident edge in the pool, so a vertex is drawn with a probability
+        proportional to its degree (preferential attachment).
+
+        Arguments:
+        pool_list (list) : list of vertices, one entry per incident edge
+        m_int (int) : number of distinct vertices to draw
+
+        Output:
+        A set of m distinct vertices.
+        """
+        neigh_set = set()
+        while len(neigh_set) < m_int:
+            neigh_set.add(random.choice(pool_list))
+        return neigh_set
+
+    def graphba(self, m_int: int, n_int: int) -> None:
+        """
+        Replace the graph by a random Barabasi-Albert graph: a complete
+        graph of m vertices, then each new vertex is linked to m distinct
+        vertices chosen with a probability proportional to their degree.
+        The final graph has m(m-1)/2 + m(n-m) edges.
+
+        Arguments:
+        m_int (int) : edges per new vertex (and size of the start), m >= 2
+        n_int (int) : total number of vertices, n > m
+
+        Output:
+        None, the 4 attributes are replaced. ValueError if m < 2 or n <= m.
+        """
+        if m_int < 2 or n_int <= m_int:
+            raise ValueError("m must be >= 2 and n must be > m")
+        vertex_list = [f"P{i_int}" for i_int in range(n_int)]
+        start_list = vertex_list[:m_int]
+        edge_list = [(start_list[i_int], start_list[j_int])
+                     for i_int in range(m_int)
+                     for j_int in range(i_int + 1, m_int)]
+        # each starting vertex has degree m - 1
+        pool_list = [vertex_str for vertex_str in start_list
+                     for _ in range(m_int - 1)]
+        for new_str in vertex_list[m_int:]:
+            for neigh_str in self._draw_neighbours(pool_list, m_int):
+                edge_list.append((new_str, neigh_str))
+                pool_list.append(neigh_str)
+            pool_list.extend([new_str] * m_int)
+        self._set_graph(vertex_list, edge_list)
+
+    #------------------------------------------------------------------------#
+    ## Chapter 5 : connected components
+    # 5.1.1 - A connected component of an undirected graph is a maximal
+    # connected subgraph: any two of its proteins are linked by a path, and
+    # no other protein of the graph can be added to it. Each protein belongs
+    # to exactly one component (an isolated protein is a component of size 1).
+
+    @staticmethod
+    def extract_component(int_dict: dict, start_str: str) -> list:
+        """
+        Breadth-first search (BFS) from one protein: return every protein
+        that can be reached from it, i.e. its connected component.
+
+        Arguments:
+        int_dict (dict) : undirected graph {protein: list of neighbours}
+        start_str (str) : protein the search starts from
+
+        Output:
+        The sorted list of the proteins of the component of start_str.
+        """
+        seen_set = {start_str}
+        queue_deque = deque([start_str])
+        while queue_deque:
+            prot_str = queue_deque.popleft()
+            for neigh_str in int_dict[prot_str]:
+                if neigh_str not in seen_set:
+                    seen_set.add(neigh_str)
+                    queue_deque.append(neigh_str)
+        return sorted(seen_set)
+
+    @staticmethod
+    def list_components(int_dict: dict) -> list:
+        """
+        Find all the connected components of a graph. Each protein not seen
+        yet starts a new BFS, so every protein ends up in exactly one
+        component. Components are sorted by decreasing size (ties broken by
+        their first protein) and proteins are sorted inside each component.
+
+        Argument:
+        int_dict (dict) : undirected graph {protein: list of neighbours}
+
+        Output:
+        A list of components, each one being a sorted list of proteins.
+        """
+        seen_set = set()
+        cc_list = []
+        for prot_str in int_dict:
+            if prot_str not in seen_set:
+                comp_list = Interactome.extract_component(int_dict, prot_str)
+                seen_set.update(comp_list)
+                cc_list.append(comp_list)
+        cc_list.sort(key=lambda comp_list: (-len(comp_list), comp_list[0]))
+        return cc_list
+
+    def count_CC(self) -> tuple:
+        """
+        Count the connected components of the interactome and give the
+        size (number of proteins) of each one (5.1.2).
+
+        Output:
+        A tuple (number of components, list of sizes): size_list[i] is the
+        size of the i-th component, components being sorted by decreasing
+        size.
+        """
+        cc_list = Interactome.list_components(self.int_dict)
+        size_list = [len(comp_list) for comp_list in cc_list]
+        return len(cc_list), size_list
+
+    def write_CC(self, out_file_str: str) -> None:
+        """
+        Write the connected components in a file (5.1.3), one line per
+        component (by decreasing size): the size of the component first,
+        then its proteins, all separated by tabs.
+
+        Argument:
+        out_file_str (str) : path of the file to create
+
+        Output:
+        None (the file is written on the disk).
+        """
+        cc_list = Interactome.list_components(self.int_dict)
+        with open(out_file_str, "w", encoding="utf-8") as file_obj:
+            for comp_list in cc_list:
+                file_obj.write(f"{len(comp_list)}\t"
+                               + "\t".join(comp_list) + "\n")
+
+    def extract_CC(self, prot_str: str) -> list:
+        """
+        Return every protein of the connected component of prot_str (5.1.4).
+
+        Argument:
+        prot_str (str) : name of the protein
+
+        Output:
+        The sorted list of the proteins of its component.
+        Raises ValueError if the protein is not in the graph.
+        """
+        int_dict = self.int_dict
+        if prot_str not in int_dict:
+            raise ValueError(f"Unknown protein: {prot_str}")
+        return Interactome.extract_component(int_dict, prot_str)
+
+    def compute_CC(self) -> list:
+        """
+        Give the number of the connected component of each protein (5.1.5).
+
+        Output:
+        A list lcc where lcc[i] is the component number (1 = largest) of
+        the protein self.proteins[i].
+        """
+        num_dict = {}
+        for num_int, comp_list in enumerate(
+                Interactome.list_components(self.int_dict), start=1):
+            for prot_str in comp_list:
+                num_dict[prot_str] = num_int
+        return [num_dict[prot_str] for prot_str in self.proteins]

@@ -27,94 +27,114 @@ HUMAN_HIGH_QUALITY = os.path.join(DATA_PATH, "Human_HighQuality.txt")
 #----------------------------------------------------------------------------#
 ## Dictionnary (1.2.1)
 
-def read_interaction_file_dict(file : str) -> dict :
+def read_interaction_file_dict(file_str: str) -> dict:
     """
     A function that reads a protein-protein interaction graph from a tabular 
     file and stores it in a dictionary.
 
     Argument:
-    file (str) : a tabulate file
+    file_str (str) : a tabulated file
 
     Output: 
     A dictionary where the key is one protein and the value is another protein.
     """
 
-    with open(file, "r", encoding='utf-8') as fh :
-        interactions_count_int = int(next(fh)) # Skip the first line, which corresponds to the number of interactions
+    with open(file_str, "r", encoding="utf-8") as file_obj:
+        count_int = int(next(file_obj)) # Skip the first line, which corresponds to the number of interactions
         interactions_dict = {}
 
-        for line in fh:
-            key, value = line.split()
-            interactions_dict.setdefault(value, []).append(key)
+        for line_str in file_obj:
+            prot_a_str, prot_b_str = line_str.split()
+            interactions_dict.setdefault(prot_b_str, []).append(prot_a_str)
+            interactions_dict.setdefault(prot_a_str, []).append(prot_b_str)
 
-    print(f"Number of interactions: {interactions_count_int} \nDictionary obtained: {interactions_dict}")
+    print(f"Number of interactions: {count_int} \nDictionary obtained: {interactions_dict}")
     return interactions_dict
 
 #----------------------------------------------------------------------------#
 ## List (1.2.2)
 
-def read_interaction_file_list(file : str) -> list :
+def read_interaction_file_list(file_str: str) -> list:
     """
     Function that reads a protein-protein interaction graph from a tabular file 
     and stores it in a list.
 
     Argument:
-    file (str): the tabular file
+    file_str (str): the tabular file
 
     Output:
     A list of tuples (protein_a, protein_b), one per interaction, in the order of the 
     file.
     """
 
-    with open(file, "r", encoding="utf-8") as fh :
-        interactions_count = int(fh.readline())
-        interactions_list = [tuple(line.split()) for line in fh if line.strip()]
+    with open(file_str, "r", encoding="utf-8") as file_obj:
+        count_int = int(file_obj.readline())
+        interactions_list = [tuple(line_str.split()) for line_str in file_obj if line_str.strip()]
 
-    print(f"Number of interactions: {interactions_count} \nList of tupples obtained: {interactions_count}")
+    print(f"Number of interactions: {count_int} \nList of tuples obtained: {interactions_list}")
     return interactions_list
 
 #----------------------------------------------------------------------------#
 ## Adjacency Matrix (1.2.3)
 
-def read_interaction_file_mat(file_name):
+def read_interaction_file_mat(file_str):
     """
     Reads a tab-separated file containing a protein interaction graph and represents it as an adjacency matrix.
 
     The file must contain:
     - the number of interactions on the first line;
-    - a header line on the second line;
     - one interaction per line in the following format:
       protein_1 protein_2.
 
     Argument: 
-    file_name : str
+    file_str : str
         Path to the tab-separated file containing the interactions.
 
     Output: 
         A tuple containing:
-        - matrix : numpy.ndarray
+        - mat_arr : numpy.ndarray
             The adjacency matrix of the graph.
-        - vertices : list
+        - prot_list : list
             The sorted list of proteins present in the graph.
     """
-    with open(file_name) as file:
-        interactions_count_int = int (next(file))
-        lines = [line.split() for line in file if line.strip()]
+    with open(file_str) as file_obj:
+        count_int = int(next(file_obj))
+        split_list = [line_str.split() for line_str in file_obj if line_str.strip()]
 
 
-    edges = [line[:2] for line in lines[1:]]
+    edge_list = [word_list[:2] for word_list in split_list]
 
-    vertices = sorted({vertex for edge in edges for vertex in edge})
-    indices = {vertex: i for i, vertex in enumerate(vertices)}
+    prot_list = sorted({prot_str for pair_list in edge_list for prot_str in pair_list})
+    index_dict = {prot_str: i_int for i_int, prot_str in enumerate(prot_list)}
 
-    matrix = np.zeros((len(vertices), len(vertices)), dtype=int)
+    mat_arr = np.zeros((len(prot_list), len(prot_list)), dtype=int)
 
-    for vertex_1, vertex_2 in edges:
-        i, j = indices[vertex_1], indices[vertex_2]
-        matrix[i, j] = matrix[j, i] = 1
+    for prot_a_str, prot_b_str in edge_list:
+        i_int, j_int = index_dict[prot_a_str], index_dict[prot_b_str]
+        mat_arr[i_int, j_int] = mat_arr[j_int, i_int] = 1
 
-    print(f"Number of interactions: {interactions_count_int}\n Resulting matrix:\n{matrix}")
-    return matrix, vertices
+    print(f"Number of interactions: {count_int}\n Resulting matrix:\n{mat_arr}")
+    return mat_arr, prot_list
+
+#----------------------------------------------------------------------------#
+## Quadruplet (1.2.4)
+
+def read_interaction_file(file_str: str) -> tuple:
+    """
+    Read an interaction file with the 3 reading functions.
+
+    Argument:
+    file_str (str) : path to the interaction file
+
+    Output:
+    A tuple (d_int, l_int, m_int, l_som): the adjacency dictionary, the
+    list of interactions, the adjacency matrix and the ordered list of
+    proteins (rows of the matrix).
+    """
+    d_int = read_interaction_file_dict(file_str)
+    l_int = read_interaction_file_list(file_str)
+    m_int, l_som = read_interaction_file_mat(file_str)
+    return d_int, l_int, m_int, l_som
 
 #----------------------------------------------------------------------------#
 ## Triplet (1.2.4)
